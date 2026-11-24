@@ -151,14 +151,10 @@ async function computeWeightedSET(teacherId, semesterId) {
 
     const respondents   = evals.length;
     const avgSETRating  = parseFloat((sumRatings / respondents).toFixed(2));
-    // Weight/divisor = number of students who actually RESPONDED, not
-    // subject.enrolled_count (full class roster). Per QA, the hand-
-    // computed version of this report has always divided by respondents —
-    // enrolled_count stays as roster bookkeeping ("Sync Enrolled" etc.)
-    // but no longer feeds this formula. `totalEnrolled`/`noStudents` keep
-    // their old names below (so the report template and viewReport()'s
-    // "No. of Students" column/explanation text don't need to change),
-    // but the value they carry is now respondents, not enrolled_count.
+    // Weight = number of students who actually responded (CMO No. 19, Annex C).
+    // The roster size (enrolled_count) is kept for display only. The
+    // totalEnrolled / noStudents names below carry the respondent count so the
+    // report template does not need to change.
     const weightedScore = parseFloat((respondents * avgSETRating).toFixed(2));
 
     classData.push({
