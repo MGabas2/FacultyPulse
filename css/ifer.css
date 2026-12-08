@@ -1,0 +1,129 @@
+/* ============================================================
+   FacultyPulse — printable IFER (Annex C) + FEDAF (Annex D)
+   Matches the QA Office template: A4 portrait, Arial, 11 pt body,
+   1-inch side margins, BatSC letterhead + Vision/Mission footer on
+   every page. Markup comes from js/ifer-report.js.
+   ============================================================ */
+
+.ifer-doc {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.25;
+  color: #000;
+  background: #fff;
+  max-width: 210mm;
+  margin: 0 auto;
+}
+.ifer-doc * { color: #000; }
+/* Shield the report from the app-wide table rules in css/style.css
+   (pink th background, 14px font, last-row border removal). */
+.ifer-doc table { font-size: 11pt; width: 100%; }
+.ifer-doc th, .ifer-doc td { background: transparent; text-align: inherit; border-bottom: 0; padding: 0; }
+
+/* On screen: letterhead at the top, footer at the bottom, like a page. */
+.ifer-print-header, .ifer-print-footer { display: block; width: 100%; height: auto; }
+.ifer-print-header { margin-bottom: 4mm; }
+.ifer-print-footer { margin-top: 6mm; }
+.ifer-hdr-space, .ifer-ftr-space { display: none; }
+
+.ifer-frame { width: 100%; border-collapse: collapse; }
+.ifer-frame > thead > tr > td,
+.ifer-frame > tfoot > tr > td,
+.ifer-frame > tbody > tr > td.ifer-page { padding: 0 4mm; border: 0; vertical-align: top; }
+.ifer-annex-d { margin-top: 10mm; border-top: 1px dashed #94a3b8; }
+.ifer-annex-d > tbody > tr > td.ifer-page { padding-top: 6mm; }
+
+/* ── Text ── */
+.ifer-title { font-size: 14pt; font-weight: bold; text-align: center; margin: 0 0 10pt; }
+.ifer-title-d { font-size: 12pt; }
+.ifer-h { font-size: 11pt; font-weight: bold; margin: 10pt 0 4pt; break-after: avoid; page-break-after: avoid; }
+.ifer-h > span { display: inline-block; width: 6.3mm; }
+.ifer-h i { font-style: italic; }
+.ifer-note { font-size: 8pt; font-style: italic; margin: 2pt 0 0; padding-left: 15mm; text-indent: -8.7mm; text-align: justify; }
+.ifer-note > span { display: inline-block; width: 8.7mm; text-indent: 0; }
+.ifer-ack { font-weight: bold; text-align: justify; margin: 10pt 0 8pt; break-inside: avoid; }
+.ifer-screen-note { font-size: 9pt; font-style: italic; color: #475569; margin: 0 0 4pt; }
+
+.ifer-doc .c, .ifer-doc td.c, .ifer-doc th.c { text-align: center; }
+.ifer-doc .b { font-weight: bold; }
+
+/* Long text (comments, course names, development plan) wraps inside its
+   cell instead of stretching the table past the page edge. */
+.ifer-wrap { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+
+/* ── Info block (A.) — no borders ── */
+.ifer-info { width: 100%; border-collapse: collapse; table-layout: fixed; margin-left: 6.3mm; width: calc(100% - 6.3mm); }
+.ifer-doc .ifer-info td { border: 0; padding: 1.5pt 0; vertical-align: top; overflow-wrap: anywhere; }
+.ifer-info col.ifer-info-label { width: 40%; }
+.ifer-info-d col.ifer-info-label { width: 31.7%; }
+.ifer-info col.ifer-info-colon { width: 3.2%; }
+
+/* ── Bordered tables ── */
+.ifer-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ifer-doc .ifer-grid th, .ifer-doc .ifer-grid td {
+  border: 1px solid #000;
+  padding: 3pt 5pt;
+  height: 7mm;            /* template row height 0.28 in (acts as a minimum) */
+  vertical-align: middle;
+  font-size: 11pt;
+}
+.ifer-doc .ifer-grid th { font-weight: bold; text-align: center; }
+.ifer-doc .ifer-comments td.ifer-wrap { text-align: left; }
+.ifer-empty { font-style: italic; }
+.ifer-doc .ifer-plan { vertical-align: top !important; height: 19mm !important; }
+.ifer-plan-text { margin-top: 3pt; line-height: 1.5; }
+.ifer-comments { margin-bottom: 10pt; }
+
+.ifer-doc .ifer-grid .shade-light { background: #FFF2CC; }
+.ifer-doc .ifer-grid .shade, .ifer-doc .ifer-sign .shade { background: #FFBD59; }
+
+/* ── Signature blocks — no borders, as in the template ── */
+.ifer-sign { width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; page-break-inside: avoid; }
+.ifer-doc .ifer-sign td { border: 0; padding: 1pt 4pt; height: 6mm; vertical-align: middle; }
+.ifer-prepared { margin-top: 10pt; }
+.ifer-sign + .ifer-sign { margin-top: 2pt; }
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+
+  .ifer-doc, .ifer-doc * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .ifer-doc { max-width: none; margin: 0; }
+  .ifer-doc, .ifer-doc * { color: #000 !important; }
+
+  /* Letterhead and footer repeat on every page. */
+  .ifer-print-header {
+    position: fixed; top: 3.2mm; left: 0; right: 0;
+    width: 196mm; margin: 0 auto;
+  }
+  .ifer-print-footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    width: 198mm; margin: 0 auto;
+  }
+  /* Space kept free for them at the top/bottom of every page. */
+  .ifer-hdr-space { display: block; height: 36mm; }
+  .ifer-ftr-space { display: block; height: 25mm; }
+
+  .ifer-doc .no-print { display: none !important; }
+
+  /* 1-inch side margins, as in the template (content width 159 mm). */
+  .ifer-frame > thead > tr > td,
+  .ifer-frame > tfoot > tr > td { padding: 0; }
+  .ifer-frame > tbody > tr > td.ifer-page { padding: 0 25.4mm; }
+
+  .ifer-annex-d { margin-top: 0; border-top: 0; break-before: page; page-break-before: always; }
+  .ifer-annex-d > tbody > tr > td.ifer-page { padding-top: 0; }
+
+  .ifer-grid tr, .ifer-sign tr { break-inside: avoid; page-break-inside: avoid; }
+  .ifer-grid thead { display: table-header-group; }
+
+  /* Print Annex C only / Annex D only (class set on #report-content). */
+  .ifer-print-c .ifer-annex-d { display: none !important; }
+  .ifer-print-d .ifer-annex-c { display: none !important; }
+  .ifer-print-d .ifer-annex-d { break-before: auto; page-break-before: auto; }
+}

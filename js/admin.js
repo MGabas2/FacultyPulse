@@ -7,6 +7,9 @@ import { supabase } from "./supabase.js";
 import "./password-toggle.js";
 import { PROGRAM_TO_ORG_DEPARTMENT, ORG_DEPARTMENT_NAMES } from "./departments.js";
 import { fpAlert, fpConfirm, fpLoading } from "./modal.js";
+import { buildIferDocument, splitSupervisorComments } from "./ifer-report.js";
+import iferHeaderUrl from "../img/ifer-header.png";
+import iferFooterUrl from "../img/ifer-footer.png";
 
 // ── Lazy panels: a panel's data loads the first time its sidebar tab is
 //    opened (admin.html dispatches "fp:panel"), not all at page load. ──
@@ -151,10 +154,14 @@ async function computeWeightedSET(teacherId, semesterId) {
 
     const respondents   = evals.length;
     const avgSETRating  = parseFloat((sumRatings / respondents).toFixed(2));
-    // Weight = number of students who actually responded (CMO No. 19, Annex C).
-    // The roster size (enrolled_count) is kept for display only. The
-    // totalEnrolled / noStudents names below carry the respondent count so the
-    // report template does not need to change.
+    // Weight/divisor = number of students who actually RESPONDED, not
+    // subject.enrolled_count (full class roster). Per QA, the hand-
+    // computed version of this report has always divided by respondents —
+    // enrolled_count stays as roster bookkeeping ("Sync Enrolled" etc.)
+    // but no longer feeds this formula. `totalEnrolled`/`noStudents` keep
+    // their old names below (so the report template and viewReport()'s
+    // "No. of Students" column/explanation text don't need to change),
+    // but the value they carry is now respondents, not enrolled_count.
     const weightedScore = parseFloat((respondents * avgSETRating).toFixed(2));
 
     classData.push({
@@ -761,9 +768,11 @@ async function viewReport(teacherId, teacherName) {
     year: "numeric", month: "long", day: "numeric"
   });
 
+  // Screen-only panels (status, raw data, category breakdown) stay as they
+  // were; everything that prints comes from js/ifer-report.js, which follows
+  // the QA Office template (A4, Arial 11 pt, letterhead + footer per page).
   reportContent.innerHTML = `
-    <div style="font-family: Arial, sans-serif; font-size: 12px; color: #000; line-height: 1.4;">
-
+    <div class="no-print" style="font-family: Arial, sans-serif; font-size: 12px; color: #000; line-height: 1.4;">
       ${(() => {
         const s = window._reportStage;
         if (s === 'released')
@@ -780,103 +789,6 @@ async function viewReport(teacherId, teacherName) {
       })()}
 
       ${buildRawDataPanel()}
-
-      <h3 style="text-align:center; font-size:13px; font-weight:bold; margin-bottom:16px; text-transform:uppercase; letter-spacing:.02em;">
-        Individual Faculty Evaluation Report
-      </h3>
-
-      <!-- A. Faculty Information -->
-      <p style="font-weight:bold; font-size:12px; margin-bottom:8px;">A. Faculty Information</p>
-      <table style="width:100%; font-size:12px; margin-bottom:16px; border-collapse:collapse;">
-        <tr>
-          <td style="width:42%; padding:3px 0; color:#000; border:none;">Name of Faculty Evaluated</td>
-          <td style="padding:3px 0; font-weight:bold; color:#000; border:none;">: ${teacher?.name || teacherName}</td>
-        </tr>
-        <tr>
-          <td style="padding:3px 0; color:#000; border:none;">Department/College</td>
-          <td style="padding:3px 0; color:#000; border:none;">: ${department}</td>
-        </tr>
-        <tr>
-          <td style="padding:3px 0; color:#000; border:none;">Current Faculty Rank</td>
-          <td style="padding:3px 0; color:#000; border:none;">: ${teacher?.academic_rank || "—"}</td>
-        </tr>
-        <tr>
-          <td style="padding:3px 0; color:#000; border:none;">Semester/Term &amp; Academic Year</td>
-          <td style="padding:3px 0; color:#000; border:none;">: ${semester.label}</td>
-        </tr>
-      </table>
-
-      <!-- B. Summary of Average SET Rating -->
-      <p style="font-weight:bold; font-size:12px; margin-bottom:4px;">B. Summary of Average SET Rating</p>
-      <p style="font-size:11px; color:#000; margin-bottom:4px;">Computation:</p>
-      <p style="font-size:11px; color:#000; margin-bottom:2px; padding-left:16px;">
-        <b>Step 1</b>: Get the average SET rating for each class.
-      </p>
-      <p style="font-size:11px; color:#000; margin-bottom:2px; padding-left:16px;">
-        <b>Step 2</b>: Multiply the number of students in each class with its average SET rating to get the Weighted SET Score per class.
-      </p>
-      <p style="font-size:11px; color:#000; margin-bottom:10px; padding-left:16px;">
-        <b>Step 3</b>: Get the total number of students and the total weighted SET score
-      </p>
-
-      <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:10px;">
-        <thead>
-          <tr>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">Seq</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">(1)<br/>Course Code</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">(2)<br/>Year/Section</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">(3)<br/>No. of Students</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">(4)<br/>Average SET Rating</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">(3 x 4)<br/>Weighted SET Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${classData.map((c, i) => `
-            <tr>
-              <td style="padding:7px 8px; border:1px solid #000; text-align:center; color:#000;">${i + 1}</td>
-              <td style="padding:7px 8px; border:1px solid #000; color:#000; font-style:italic;">${c.course}</td>
-              <td style="padding:7px 8px; border:1px solid #000; text-align:center; color:#000;">${c.section}</td>
-              <td style="padding:7px 8px; border:1px solid #000; text-align:center; color:#000;">${c.noStudents}</td>
-              <td style="padding:7px 8px; border:1px solid #000; text-align:center; color:#000;">${c.avgSETRating.toFixed(2)}</td>
-              <td style="padding:7px 8px; border:1px solid #000; text-align:center; color:#000;">${c.weightedScore.toFixed(2)}</td>
-            </tr>
-          `).join("")}
-          <tr>
-            <td colspan="3" style="padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold; color:#000;">TOTAL</td>
-            <td style="padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold; color:#000;">${totalEnrolled}</td>
-            <td style="padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold; color:#000;">TOTAL</td>
-            <td style="padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold; color:#000;">${totalWeighted.toFixed(2)}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- C. SET and SEF Ratings -->
-      <p style="font-weight:bold; font-size:12px; margin-bottom:8px;">C. SET and SEF Ratings</p>
-      <p style="font-size:11px; color:#000; margin-bottom:8px;">
-        <b>Computation</b>: Calculate the Overall SET Rating by dividing the total Weighted SET Score by the total number of students.
-        In the example above, the total weighted value is ${totalWeighted.toFixed(2)} while the total number of students is ${totalEnrolled}.
-        Therefore, ${totalWeighted.toFixed(2)}÷${totalEnrolled} = <b>${overallSET.toFixed(2)}</b>
-      </p>
-
-      <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:6px;">
-        <thead>
-          <tr>
-            <th style="background:#fff; color:#000; padding:8px 10px; border:1px solid #000; width:40%;"></th>
-            <th style="background:#fff; color:#000; padding:8px 10px; border:1px solid #000; text-align:center; font-weight:bold;">SET Rating</th>
-            <th style="background:#fff; color:#000; padding:8px 10px; border:1px solid #000; text-align:center; font-weight:bold;">SEF Rating</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="padding:10px; border:1px solid #000; font-weight:bold; color:#000;">OVERALL RATING</td>
-            <td style="padding:10px; border:1px solid #000; text-align:center; font-weight:bold; font-size:15px; color:#000;">${overallSET.toFixed(2)}</td>
-            <td style="padding:10px; border:1px solid #000; text-align:center; font-weight:bold; font-size:15px; color:#000;">${sefRating}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p style="font-size:10px; color:#000; margin-bottom:16px; font-style:italic;">
-        *Note: rating given by the supervisor using the SEF instrument
-      </p>
 
       <!-- Category Breakdown — extra (not in CMO Annex C): hidden on print / PDF -->
       <div class="no-print">
@@ -909,281 +821,24 @@ async function viewReport(teacherId, teacherName) {
       </table>
       </div>
 
-      <!-- D. Summary of Qualitative Comments and Suggestions -->
-      <p style="font-weight:bold; font-size:12px; margin-bottom:4px;">D. Summary of Qualitative Comments and Suggestions</p>
-      <p style="font-size:10px; color:#000; font-style:italic; margin-bottom:8px;">
-        Comments shown exactly as submitted, without student identity, per CMO No. 19, s. 2025
-      </p>
-
-      <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px;">
-        <thead>
-          <tr>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; width:40px; font-weight:bold;">Seq</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">Comments and Suggestions from the Students</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${studentComments.length > 0
-            ? studentComments.map((c, i) => `
-              <tr>
-                <td style="padding:14px 8px; border:1px solid #000; text-align:center; color:#000;">${i + 1}</td>
-                <td style="padding:14px 8px; border:1px solid #000; color:#000;">${escHtml(c)}</td>
-              </tr>
-            `).join("")
-            : `
-              <tr>
-                <td colspan="2" style="padding:14px 8px; border:1px solid #000; text-align:center; font-style:italic; color:#000;">
-                  No student comments submitted for this faculty this semester.
-                </td>
-              </tr>
-            `}
-        </tbody>
-      </table>
-
-      <!-- Supervisor comment table -->
-      <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px;">
-        <thead>
-          <tr>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; width:40px; font-weight:bold;">Seq</th>
-            <th style="background:#fff; color:#000; padding:7px 8px; border:1px solid #000; text-align:center; font-weight:bold;">Comments and Suggestions from the Supervisor</th>
-          </tr>
-        </thead>
-        <tbody id="supervisor-comments-tbody">
-          ${(() => {
-            const lines = supComments
-              ? supComments.split(/\n|(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean)
-              : [];
-            // Same behaviour as the student comments table above: only real
-            // comments get a row; with none, one "no comments" line instead of
-            // five empty rows.
-            if (lines.length === 0) {
-              return `
-              <tr>
-                <td colspan="2" style="padding:14px 8px; border:1px solid #000; text-align:center; font-style:italic; color:#000;">
-                  No supervisor comments submitted for this faculty this semester.
-                </td>
-              </tr>`;
-            }
-            return lines.map((line, i) => `
-              <tr>
-                <td style="padding:14px 8px; border:1px solid #000; text-align:center; color:#000;">${i + 1}</td>
-                <td style="padding:14px 8px; border:1px solid #000; color:#000;">${escHtml(line)}</td>
-              </tr>
-            `).join("");
-          })()}
-        </tbody>
-      </table>
-
-      <!-- Prepared by / Reviewed by -->
-      <div style="margin-top:28px; font-size:12px; max-width:500px;
-                  page-break-inside:avoid; break-inside:avoid;">
-        <div style="page-break-inside:avoid; break-inside:avoid; margin-bottom:22px;">
-          <p style="margin-bottom:14px; color:#000;"><b>Prepared by:</b></p>
-          <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-            <span style="width:230px; flex:none; font-weight:bold; color:#000;">Signature of Staff</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-          <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-            <span style="width:230px; flex:none; color:#000;">Name of Staff</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <span style="width:230px; flex:none; color:#000;">Date</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-        </div>
-        <div style="page-break-inside:avoid; break-inside:avoid;">
-          <p style="margin-bottom:14px; color:#000;"><b>Reviewed by:</b></p>
-          <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-            <span style="width:230px; flex:none; font-weight:bold; color:#000;">Signature of Authorized Official</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-          <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-            <span style="width:230px; flex:none; color:#000;">Name of Authorized Official</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <span style="width:230px; flex:none; color:#000;">Date</span>
-            <span style="margin:0 6px; color:#000;">:</span>
-            <span style="flex:1; border-bottom:1px solid #000; height:1em;">&nbsp;</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ANNEX D — FEDAF -->
-      <div id="annex-d-section" style="page-break-before:always; padding-top:8px;">
-
-        <h3 style="text-align:center; font-size:12px; font-weight:bold; margin-bottom:16px; text-transform:uppercase; letter-spacing:.02em;">
-          Faculty Evaluation and Development Acknowledgment Form
-        </h3>
-
-        <p style="font-weight:bold; font-size:12px; margin-bottom:8px;">A. FACULTY MEMBER INFORMATION</p>
-        <table style="width:100%; font-size:12px; margin-bottom:16px; border-collapse:collapse;">
-          <tr>
-            <td style="width:42%; padding:3px 0; color:#000; border:none;">Name of Faculty</td>
-            <td style="padding:3px 0; font-weight:bold; color:#000; border:none;">: ${teacher?.name || teacherName}</td>
-          </tr>
-          <tr>
-            <td style="padding:3px 0; color:#000; border:none;">Department/College</td>
-            <td style="padding:3px 0; color:#000; border:none;">: ${department}</td>
-          </tr>
-          <tr>
-            <td style="padding:3px 0; color:#000; border:none;">Current Faculty Rank</td>
-            <td style="padding:3px 0; color:#000; border:none;">: ${teacher?.academic_rank || "—"}</td>
-          </tr>
-          <tr>
-            <td style="padding:3px 0; color:#000; border:none;">Semester/Term &amp; Academic Year</td>
-            <td style="padding:3px 0; color:#000; border:none;">: ${semester.label}</td>
-          </tr>
-        </table>
-
-        <p style="font-weight:bold; font-size:12px; margin-bottom:8px;">B. FACULTY EVALUATION SUMMARY</p>
-        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:16px;">
-          <thead>
-            <tr>
-              <th colspan="2" style="background:#fff; color:#000; padding:7px 10px; border:1px solid #000; text-align:center; font-weight:bold;">
-                Overall Rating
-              </th>
-            </tr>
-            <tr>
-              <th style="background:#fff; color:#000; padding:7px 10px; border:1px solid #000; text-align:center; width:50%; font-weight:bold;">
-                Student Evaluation of Teachers (SET)
-              </th>
-              <th style="background:#fff; color:#000; padding:7px 10px; border:1px solid #000; text-align:center; width:50%; font-weight:bold;">
-                Supervisor's Evaluation of Faculty (SAF)
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding:14px 10px; border:1px solid #000; text-align:center; font-size:20px; font-weight:bold; color:#000;">
-                ${overallSET.toFixed(2)}
-              </td>
-              <td style="padding:14px 10px; border:1px solid #000; text-align:center; font-size:20px; font-weight:bold; color:#000;">
-                ${sefRating}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <p style="font-weight:bold; font-size:12px; margin-bottom:4px;">
-          C. DEVELOPMENT PLAN
-          <span style="font-weight:normal; font-size:11px; color:#000;">
-            (to be jointly accomplished by the Supervisor and Faculty)
-          </span>
-        </p>
-
-        ${fedaf?.supervisor_signed
-          ? `<table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px;">
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; width:30%; vertical-align:top; font-weight:bold; color:#000;">
-                   Areas for Improvement
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; min-height:60px; line-height:1.7; color:#000;">
-                   ${escHtml(fedaf.areas_improvement || "")}
-                 </td>
-               </tr>
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; font-weight:bold; color:#000;">
-                   Proposed Learning and Development Activities
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; min-height:60px; line-height:1.7; color:#000;">
-                   ${escHtml(fedaf.proposed_activities || "")}
-                 </td>
-               </tr>
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; font-weight:bold; color:#000;">
-                   Action Plan
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; min-height:60px; line-height:1.7; color:#000;">
-                   ${escHtml(fedaf.action_plan || "")}
-                 </td>
-               </tr>
-             </table>`
-          : `<table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px;">
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; width:30%; vertical-align:top; font-weight:bold; color:#000;">
-                   Areas for Improvement
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; height:70px; color:#000;"></td>
-               </tr>
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; font-weight:bold; color:#000;">
-                   Proposed Learning and Development Activities
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; height:70px; color:#000;"></td>
-               </tr>
-               <tr>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; font-weight:bold; color:#000;">
-                   Action Plan
-                 </td>
-                 <td style="border:1px solid #000; padding:8px 10px; vertical-align:top; height:70px; color:#000;"></td>
-               </tr>
-             </table>`
-        }
-
-        <p style="font-size:12px; line-height:1.8; margin-bottom:20px; text-align:justify; color:#000; font-weight:bold;">
-          I acknowledge that I have received and reviewed the faculty evaluation conducted for
-          the period mentioned above. I understand that my signature below does not necessarily
-          indicate agreement with the evaluation but confirms that I have been given the
-          opportunity to discuss it with my supervisor.
-        </p>
-
-        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:8px;">
-          <thead>
-            <tr>
-              <th colspan="2" style="background:#333; color:white; padding:7px 10px; border:1px solid #000; text-align:center; font-weight:bold;">
-                SUPERVISOR
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; width:30%; color:#000;">Signature</td>
-              <td style="border:1px solid #000; padding:6px 10px; height:36px; color:#000;"></td>
-            </tr>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;">Name</td>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;"></td>
-            </tr>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;">Date Signed</td>
-              <td style="border:1px solid #000; padding:6px 10px; height:32px; color:#000;"></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table style="width:100%; border-collapse:collapse; font-size:12px;">
-          <thead>
-            <tr>
-              <th colspan="2" style="background:#333; color:white; padding:7px 10px; border:1px solid #000; text-align:center; font-weight:bold;">
-                FACULTY
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; width:30%; color:#000;">Signature</td>
-              <td style="border:1px solid #000; padding:6px 10px; height:36px; color:#000;"></td>
-            </tr>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;">Name</td>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;"></td>
-            </tr>
-            <tr>
-              <td style="border:1px solid #000; padding:6px 10px; color:#000;">Date Signed</td>
-              <td style="border:1px solid #000; padding:6px 10px; height:32px; color:#000;"></td>
-            </tr>
-          </tbody>
-        </table>
-
-      </div><!-- /annex-d-section -->
     </div>
+
+    ${buildIferDocument({
+      facultyName:     teacher?.name || teacherName,
+      department,
+      rank:            teacher?.academic_rank || "—",
+      semesterLabel:   semester.label,
+      classData,
+      totalEnrolled,
+      totalWeighted,
+      overallSET,
+      sefRating,
+      studentComments,
+      supervisorLines: splitSupervisorComments(supComments),
+      fedaf,
+      headerSrc:       iferHeaderUrl,
+      footerSrc:       iferFooterUrl,
+    })}
   `;
   updateReleaseButton();
 }
@@ -1669,70 +1324,51 @@ document.getElementById("generate-report-btn").addEventListener("click", () => {
   viewReport(id, nameParts.join("|"));
 });
 
-document.getElementById("print-both-btn")?.addEventListener("click", () => {
-  document.getElementById("annex-d-section").style.display = "block";
-  window.print();
-});
-
-document.getElementById("print-annexc-btn")?.addEventListener("click", () => {
-  const annexD = document.getElementById("annex-d-section");
-  annexD.style.display = "none";
-  window.print();
-  annexD.style.display = "block";
-});
-
-document.getElementById("print-annexd-btn")?.addEventListener("click", () => {
+// ── Printing ──
+// All three print buttons and "Save as PDF" use the same print layout
+// (css/ifer.css): A4, template fonts, letterhead + footer on every page.
+// "Save as PDF" is the browser's own Save-as-PDF, so the file is identical
+// to the printout (the old html2pdf screenshot could cut off long text).
+// mode: "" = both annexes, "c" = Annex C only, "d" = Annex D only.
+function printReport(mode) {
   const content = document.getElementById("report-content");
-  Array.from(content.children).forEach(el => {
-    if (el.id !== "annex-d-section") el.setAttribute("data-hidden-print", el.style.display);
-    if (el.id !== "annex-d-section") el.style.display = "none";
-  });
-  document.getElementById("annex-d-section").style.removeProperty("page-break-before");
-  window.print();
-  Array.from(content.children).forEach(el => {
-    if (el.hasAttribute("data-hidden-print")) {
-      el.style.display = el.getAttribute("data-hidden-print") || "";
-      el.removeAttribute("data-hidden-print");
-    }
-  });
-  document.getElementById("annex-d-section").style.pageBreakBefore = "always";
-});
+  if (!content || !content.querySelector(".ifer-doc")) return;
 
-document.getElementById("pdf-btn").addEventListener("click", async () => {
-  const btn         = document.getElementById("pdf-btn");
-  const teacherName = window._reportTeacherName || "IFER";
-  const element     = document.getElementById("report-content");
+  content.classList.remove("ifer-print-c", "ifer-print-d");
+  if (mode) content.classList.add(`ifer-print-${mode}`);
 
-  btn.textContent = "Generating...";
-  btn.disabled    = true;
+  // Browsers use the page title as the default PDF file name.
+  const oldTitle  = document.title;
+  const safeName  = (window._reportTeacherName || "Faculty").replace(/[^\p{L}\p{N} _.-]/gu, "").trim().replace(/\s+/g, "_");
+  const suffix    = mode === "c" ? "_AnnexC" : mode === "d" ? "_AnnexD" : "";
+  document.title  = `IFER_${safeName || "Faculty"}${suffix}`;
 
-  try {
-    await window.fpLoadScript("../js/vendor/html2pdf.bundle.min.js");
-  } catch (err) {
-    btn.textContent = "💾 Save as PDF";
-    btn.disabled    = false;
-    await fpAlert("Couldn't load the PDF tool. Check your connection and try again.", "error");
-    return;
+  const restore = () => {
+    content.classList.remove("ifer-print-c", "ifer-print-d");
+    document.title = oldTitle;
+    window.removeEventListener("afterprint", restore);
+  };
+  window.addEventListener("afterprint", restore);
+
+  // Wait for the letterhead images so the first page never prints without them.
+  const imgs = [...content.querySelectorAll(".ifer-doc img")];
+  Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })))
+    .then(() => window.print());
+}
+
+document.getElementById("print-both-btn")?.addEventListener("click", () => printReport(""));
+document.getElementById("print-annexc-btn")?.addEventListener("click", () => printReport("c"));
+document.getElementById("print-annexd-btn")?.addEventListener("click", () => printReport("d"));
+
+document.getElementById("pdf-btn")?.addEventListener("click", async () => {
+  if (!sessionStorage.getItem("fp_pdf_tip_seen")) {
+    await fpAlert(
+      "In the print window, set Destination to \"Save as PDF\", then click Save.",
+      "info"
+    );
+    sessionStorage.setItem("fp_pdf_tip_seen", "1");
   }
-
-  const noPrint = element.querySelectorAll(".no-print");
-  noPrint.forEach(el => el.setAttribute("data-pdf-hidden", el.style.display));
-  noPrint.forEach(el => el.style.display = "none");
-
-  await html2pdf().set({
-    margin:      [10, 10, 10, 10],
-    filename:    `IFER_${teacherName.replace(/\s+/g, "_")}.pdf`,
-    image:       { type: "jpeg", quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false },
-    jsPDF:       { unit: "mm", format: "a4", orientation: "portrait" },
-    pagebreak:   { mode: ["css", "legacy"], avoid: ["tr"] },
-  }).from(element).save();
-
-  noPrint.forEach(el => el.style.display = el.getAttribute("data-pdf-hidden") || "");
-  noPrint.forEach(el => el.removeAttribute("data-pdf-hidden"));
-
-  btn.textContent = "💾 Save as PDF";
-  btn.disabled    = false;
+  printReport("");
 });
 
 document.getElementById("close-report-btn").addEventListener("click", closeReportModal);

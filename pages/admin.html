@@ -6,6 +6,7 @@
   <title>FacultyPulse – Admin Portal</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/pages/admin.css" />
+  <link rel="stylesheet" href="../css/ifer.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1156,7 +1157,7 @@
   <script type="module">
     // ── On-demand script loader (cached per src). Used for the two heavy
     //    libraries that most sessions never need: SheetJS (only for the
-    //    student import) and html2pdf (only when saving an IFER as PDF). ──
+    //    student import). IFER "Save as PDF" now uses the browser's print dialog. ──
     window.fpLoadScript = (function () {
       const cache = {};
       return function (src) {
