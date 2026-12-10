@@ -20,6 +20,7 @@ import { supabase } from "./supabase.js";
 import "./password-toggle.js";
 import "./staff-email.js";
 import { fpAlert } from "./modal.js";
+import { departmentName } from "./departments.js";
 
 // ── Guard ──
 if (!sessionStorage.getItem("role") || sessionStorage.getItem("role") !== "supervisor") {
@@ -416,7 +417,7 @@ async function openReview(teacherId, teacherName, isDone, academicRank, departme
   // ── A. Faculty Information (1:1 copy from Annex B) ──
   document.getElementById("fi-name").textContent     = teacherName;
   document.getElementById("fi-rank").textContent      = academicRank || "—";
-  document.getElementById("fi-college").textContent   = department || "—";
+  document.getElementById("fi-college").textContent   = departmentName(department) || "—";
   document.getElementById("fi-semester").textContent  = activeSemester?.label || "—";
   document.getElementById("fi-programyear").textContent = "—"; // not tracked anywhere in the schema — see note
   await populateCourseTitle(teacherId);

@@ -5,7 +5,7 @@
 
 import { supabase } from "./supabase.js";
 import "./password-toggle.js";
-import { PROGRAM_TO_ORG_DEPARTMENT, ORG_DEPARTMENT_NAMES } from "./departments.js";
+import { PROGRAM_TO_ORG_DEPARTMENT, ORG_DEPARTMENT_NAMES, departmentCodesFor, departmentName, programDepartmentName } from "./departments.js";
 import { fpAlert, fpConfirm, fpLoading } from "./modal.js";
 import { buildIferDocument, splitSupervisorComments } from "./ifer-report.js";
 import iferHeaderUrl from "../img/ifer-header.png";
@@ -536,7 +536,7 @@ async function viewReport(teacherId, teacherName) {
       .maybeSingle(),
     supabase
       .from("users")
-      .select("name, academic_rank, email")
+      .select("name, academic_rank, email, department")
       .eq("id", teacherId)
       .single(),
     supabase
@@ -567,7 +567,11 @@ async function viewReport(teacherId, teacherName) {
   window._reportStage    = release?.stage || "pending";
   window._reportReleased = release?.stage === "released";
 
-  const department = deptSubject?.sections?.department || "—";
+  // "Department/College" on the IFER/FEDAF: the faculty member's own
+  // department (users.department), else the department of the program they
+  // teach. Never the bare program code (e.g. "BSInfoTech").
+  const department = departmentName(teacher?.department)
+    || programDepartmentName(deptSubject?.sections?.department) || "—";
 
   if (!result) {
     reportContent.innerHTML = `<p>No evaluation data found for this faculty.</p>`;
@@ -2149,7 +2153,8 @@ async function loadTeachersForAssignment(department) {
     .eq("role", "teacher")
     .neq("is_active", false)
     .order("name");
-  if (orgDepartment) query = query.eq("department", orgDepartment);
+  // .in(): also matches accounts still stored under the old codes (ICT/IT).
+  if (orgDepartment) query = query.in("department", departmentCodesFor(orgDepartment));
 
   const { data } = await query;
   teachersForAssignment = data || [];

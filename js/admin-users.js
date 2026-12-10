@@ -11,7 +11,7 @@ function escHtml(str) {
 import { supabase } from "./supabase.js";
 import "./password-toggle.js";
 import { fpAlert, fpConfirm } from "./modal.js";
-import { ORG_DEPARTMENTS, departmentLabel, orgDepartmentOf } from "./departments.js";
+import { ORG_DEPARTMENTS, ORG_DEPARTMENT_NAMES, departmentLabel, orgDepartmentOf, normalizeDepartment, resolveDepartment } from "./departments.js";
 import "./semester-cleanup.js";   // Semester Cleanup dialog (archive students not enrolled this semester)
 
 // ── Guard ──
@@ -79,8 +79,8 @@ async function loadDepartments() {
     if (!sel) return;
     const current = sel.value;
     sel.innerHTML = `<option value="">-- Select Department --</option>` +
-      ORG_DEPARTMENTS.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join("");
-    if (ORG_DEPARTMENTS.includes(current)) sel.value = current;
+      ORG_DEPARTMENTS.map(d => `<option value="${escHtml(d)}">${escHtml(departmentLabel(d))}</option>`).join("");
+    if (ORG_DEPARTMENTS.includes(normalizeDepartment(current))) sel.value = normalizeDepartment(current);
   });
 }
 
@@ -950,7 +950,7 @@ function openEditModal(userId) {
   document.getElementById("edit-academic-rank").value = u.academic_rank || "";
   document.getElementById("edit-employment-type").value = u.employment_type || "";
   if (document.getElementById("edit-department"))
-    document.getElementById("edit-department").value = u.department || "";
+    document.getElementById("edit-department").value = normalizeDepartment(u.department);
   document.getElementById("edit-is-active").value     = u.is_active !== false ? "active" : "inactive";
   document.getElementById("edit-error").textContent   = "";
 
@@ -2327,13 +2327,13 @@ async function runFacultyImport(rows, colMap, workbook) {
     const academicRankRaw  = cleanOptionalText(row[colMap.academicRank]);
     const academicRank     = ACADEMIC_RANKS.find(r => r.toLowerCase() === academicRankRaw.toLowerCase()) || academicRankRaw;
     const departmentRaw    = cleanOptionalText(row[colMap.department]);
-    const department       = ORG_DEPARTMENTS.find(d => d.toLowerCase() === departmentRaw.toLowerCase()) || "";
+    const department       = resolveDepartment(departmentRaw); // code, old code (ICT/IT) or full name
 
     const rowErrors = [];
     if (!name)  rowErrors.push("missing Name");
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) rowErrors.push("missing/invalid Email");
     if (!departmentRaw) rowErrors.push("missing Department");
-    else if (!department) rowErrors.push(`Department "${departmentRaw}" doesn't match any known org department (${ORG_DEPARTMENTS.join(", ")})`);
+    else if (!department) rowErrors.push(`Department "${departmentRaw}" doesn't match any known org department (${ORG_DEPARTMENTS.map(d => `${d} = ${ORG_DEPARTMENT_NAMES[d]}`).join(", ")})`);
 
     if (rowErrors.length > 0) {
       errors.push({ row: rowNum, email: email || "(blank)", issues: rowErrors.join(", ") });

@@ -11,6 +11,7 @@
 
 import { supabase } from "./supabase.js";
 import "./password-toggle.js";
+import { departmentName, programDepartmentName } from "./departments.js";
 
 // ── Guard ──
 if (!sessionStorage.getItem("role") || sessionStorage.getItem("role") !== "executive") {
@@ -551,7 +552,7 @@ async function openFacultyReport(teacherId, teacherName) {
     { data: supRemarksRows },
     { data: fedaf },
   ] = await Promise.all([
-    supabase.from("users").select("name, academic_rank").eq("id", teacherId).single(),
+    supabase.from("users").select("name, academic_rank, department").eq("id", teacherId).single(),
     supabase.from("subjects").select("sections(department)").eq("teacher_id", teacherId).eq("semester_id", semesterId).limit(1).maybeSingle(),
     computeWeightedSET(teacherId, semesterId),
     // ALL rows — 2+ assigned supervisors each submit their own; averaged
@@ -563,7 +564,9 @@ async function openFacultyReport(teacherId, teacherName) {
       .eq("teacher_id", teacherId).eq("semester_id", semesterId).maybeSingle(),
   ]);
 
-  const department = deptSubject?.sections?.department || "—";
+  // Faculty member's department name, else their program's department.
+  const department = departmentName(teacher?.department)
+    || programDepartmentName(deptSubject?.sections?.department) || "—";
 
   if (!result) {
     reportContent.innerHTML = `<p>No evaluation data found for this faculty.</p>`;
