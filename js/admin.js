@@ -500,7 +500,9 @@ function renderPager(containerId, totalPages, current, onGo) {
 // ══════════════════════════════════════════════════════════════
 //  GENERATE IFER REPORT — Annex C Format
 // ══════════════════════════════════════════════════════════════
-async function viewReport(teacherId, teacherName) {
+// semesterId: optional. Print History passes the semester of the row that
+// was clicked; everywhere else it is left out and the active semester is used.
+async function viewReport(teacherId, teacherName, semesterId = null) {
   const reportContent = document.getElementById("report-content");
   reportContent.innerHTML = `<p style="text-align:center; color:#64748b;">Loading report...</p>`;
   document.getElementById("report-modal").classList.remove("hidden");
@@ -508,11 +510,13 @@ async function viewReport(teacherId, teacherName) {
   window._reportTeacherId   = teacherId;
   window._reportTeacherName = teacherName;
 
-  const { data: semester } = await supabase
-    .from("semesters").select("id, label").eq("is_active", true).maybeSingle();
+  const semesterQuery = supabase.from("semesters").select("id, label, is_active");
+  const { data: semester } = semesterId
+    ? await semesterQuery.eq("id", semesterId).maybeSingle()
+    : await semesterQuery.eq("is_active", true).maybeSingle();
 
   if (!semester) {
-    reportContent.innerHTML = `<p>No active semester found.</p>`;
+    reportContent.innerHTML = `<p>${semesterId ? "That semester no longer exists." : "No active semester found."}</p>`;
     return;
   }
   window._reportSemesterId = semester.id;
@@ -827,6 +831,9 @@ async function viewReport(teacherId, teacherName) {
         </div>`;
       })()}
 
+      ${semester.is_active ? "" : `<div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#334155;">
+        🗂 <b>Past semester:</b> ${escHtml(semester.label)} — this is not the active semester.
+      </div>`}
       ${buildRawDataPanel()}
 
 
@@ -1095,7 +1102,7 @@ async function finalRelease() {
   }
 
   await fpAlert(`Report released to ${teacherName}.\nThe faculty can now view their evaluation results.`, "success");
-  viewReport(teacherId, teacherName);
+  viewReport(teacherId, teacherName, semesterId);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1613,7 +1620,7 @@ const HISTORY_PAGE_SIZE = 10;
 async function loadPrintHistory() {
   const tbody = document.getElementById("history-tbody");
   if (!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="6">Loading...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="4">Loading...</td></tr>`;
 
   const { data, error } = await supabase
     .from("report_releases")
@@ -1622,7 +1629,7 @@ async function loadPrintHistory() {
     .order("released_at", { ascending: false });
 
   if (error) {
-    tbody.innerHTML = `<tr><td colspan="4">Error loading history: ${error.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4">Error loading history: ${escHtml(error.message)}</td></tr>`;
     return;
   }
 
@@ -1634,7 +1641,7 @@ async function loadPrintHistory() {
       allHistory.filter(h => h.semesters).map(h => [h.semester_id, h.semesters.label])
     )];
     uniqueSemesters.forEach(([id, label]) => {
-      semFilter.innerHTML += `<option value="${id}">${label}</option>`;
+      semFilter.innerHTML += `<option value="${escHtml(id)}">${escHtml(label)}</option>`;
     });
   }
 
@@ -1679,14 +1686,18 @@ function renderHistoryTable() {
       ? new Date(h.released_at).toLocaleDateString("en-PH", { year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" })
       : "—";
     const teacherName = h.users?.name || "Unknown";
+    // data-* attributes + one click listener below, instead of an inline
+    // onclick string: a name with a quote can't break the button, and the
+    // row's own semester goes with it.
     return `
       <tr>
-        <td>${teacherName}</td>
-        <td>${h.semesters?.label || "—"}</td>
+        <td>${escHtml(teacherName)}</td>
+        <td>${escHtml(h.semesters?.label || "—")}</td>
         <td>${releasedDate}</td>
         <td>
-          <button style="font-size:12px; padding:5px 12px;"
-            onclick="viewReport('${h.teacher_id}','${teacherName.replace(/'/g,"\\'")}')">
+          <button class="history-view-btn" style="font-size:12px; padding:5px 12px;"
+            data-teacher="${escHtml(h.teacher_id)}" data-semester="${escHtml(h.semester_id)}"
+            data-name="${escHtml(teacherName)}">
             View Report
           </button>
         </td>
@@ -1728,6 +1739,13 @@ function renderHistoryPagination(totalPages) {
   }
   container.appendChild(makeBtn("Next →", historyPage + 1, { disabled: historyPage === totalPages }));
 }
+
+// View Report from Print History opens that row's semester, not the active one.
+document.getElementById("history-tbody")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".history-view-btn");
+  if (!btn) return;
+  viewReport(btn.dataset.teacher, btn.dataset.name, btn.dataset.semester);
+});
 
 const historyRefreshBtn = document.getElementById("refresh-btn-history");
 if (historyRefreshBtn) historyRefreshBtn.addEventListener("click", loadPrintHistory);
