@@ -242,6 +242,26 @@ const RANK_SIZE  = 8;
 const EMPLOYMENT_GROUP_ORDER = { "Full-time": 0, "Part-time": 1 };
 let rankGroupByEmployment = true;
 
+// Rankings-table-only filters (the Program/Faculty dropdowns above the charts
+// still scope BOTH the charts and the table). Kept across auto-refreshes.
+let rankStatusFilter = "";      // "" = all, else a report_releases.stage
+let rankSearch       = "";
+let rankDeptFilter   = "";      // "" = all, an org department code, or "__general__"
+let rankSort         = "set";   // "set" | "completion" | "name"
+
+const RANK_STATUS_CHIPS = [
+  { stage: "",                        label: "All" },
+  { stage: "pending",                 label: "Pending" },
+  { stage: "forwarded_to_supervisor", label: "Awaiting Supervisor" },
+  { stage: "supervisor_done",         label: "Supervisor Done" },
+  { stage: "released",                label: "Released" },
+];
+
+// Department of a ranking row, from its program (BSIT -> CIT, PEU -> general).
+const rankDeptOf = (t) => PROGRAM_TO_ORG_DEPARTMENT[t.program] || "__general__";
+const rankPct    = (t) => (t.progress && t.progress.expected > 0)
+  ? t.progress.done / t.progress.expected : null;
+
 // `opts.preserve === true` is passed by the auto-refresh timer below: it
 // re-fetches and re-renders with fresh data WITHOUT resetting the page
 // number or the faculty/program filter selections an admin may be mid-
@@ -315,6 +335,19 @@ async function loadRankings(opts = {}) {
     progFilter.value = programs.includes(cur) ? cur : "";
   }
 
+  // Department options = departments that actually have faculty this semester.
+  const deptSel = document.getElementById("rank-dept-filter");
+  if (deptSel) {
+    const present = new Set(ranked.map(rankDeptOf));
+    const order   = [...Object.keys(ORG_DEPARTMENT_NAMES), "__general__"];
+    const opts    = order.filter(d => present.has(d));
+    deptSel.innerHTML = `<option value="">All Departments</option>` +
+      opts.map(d => `<option value="${escHtml(d)}">${escHtml(
+        d === "__general__" ? "General Education / PE" : ORG_DEPARTMENT_NAMES[d])}</option>`).join("");
+    if (!opts.includes(rankDeptFilter)) rankDeptFilter = "";
+    deptSel.value = rankDeptFilter;
+  }
+
   if (!preserve) rankPage = 1;
   // renderRankingsPage() already renders the bar chart (filtered by the
   // current program/faculty selection) — a second renderBarChart(ranked)
@@ -347,6 +380,32 @@ function evalProgressHtml(p) {
     </div>`;
 }
 
+// Status chips with live counts (counts follow scope + department + search).
+function renderRankStatusChips(pool) {
+  const box = document.getElementById("rank-status-chips");
+  if (!box) return;
+  const count = (stage) => stage ? pool.filter(t => (t.stage || "pending") === stage).length : pool.length;
+  box.innerHTML = RANK_STATUS_CHIPS.map(c => `
+    <button type="button" class="rank-chip" data-stage="${c.stage}"
+      aria-pressed="${rankStatusFilter === c.stage ? "true" : "false"}">
+      ${c.label}<span class="n">${count(c.stage)}</span>
+    </button>`).join("");
+}
+
+// "Release All (38)": always the WHOLE semester's count of reports at
+// "Supervisor Done", because Release All releases all of them regardless of
+// the filters on screen.
+function updateBulkReleaseButton() {
+  const btn = document.getElementById("bulk-release-btn");
+  if (!btn || btn.textContent === "Releasing...") return;
+  const n = allRanked.filter(t => t.stage === "supervisor_done").length;
+  btn.textContent = `✅ Release All (${n})`;
+  btn.disabled = n === 0;
+  btn.title = n === 0
+    ? "No reports are waiting for release (none at Supervisor Done)."
+    : `Release all ${n} report(s) at Supervisor Done — this ignores the table filters.`;
+}
+
 function renderRankingsPage(silent = false) {
   const tbody = document.getElementById("rankings-tbody");
 
@@ -361,32 +420,60 @@ function renderRankingsPage(silent = false) {
     filtered = filtered.filter(t => t.id === facFilter);
   }
 
+  const groupOf = (t) => EMPLOYMENT_GROUP_ORDER[t.employmentType] ?? 2;
+  const bySET   = (a, b) => b.overallSET - a.overallSET;
+
   if (rankGroupByEmployment) {
-    filtered.sort((a, b) => {
-      const groupA = EMPLOYMENT_GROUP_ORDER[a.employmentType] ?? 2;
-      const groupB = EMPLOYMENT_GROUP_ORDER[b.employmentType] ?? 2;
-      if (groupA !== groupB) return groupA - groupB;
-      return b.overallSET - a.overallSET;
-    });
+    filtered.sort((a, b) => (groupOf(a) - groupOf(b)) || bySET(a, b));
   } else {
-    filtered.sort((a, b) => b.overallSET - a.overallSET);
+    filtered.sort(bySET);
   }
 
+  // Charts follow only the Program/Faculty scope, as before.
   renderBarChart(filtered, { silent });
 
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5">No evaluation data ${progFilter ? "for this program" : "yet"}.</td></tr>`;
-    document.getElementById("rank-page-info").textContent = "";
-    document.getElementById("rank-page-buttons").innerHTML = "";
-    return;
-  }
-
+  // The rank number is the faculty member's real SET rank within this scope,
+  // worked out BEFORE the table-only filters below, so searching for one
+  // person or sorting by name never renumbers anyone.
   const groupRankCounters = {};
   filtered.forEach(t => {
     const key = rankGroupByEmployment ? t.employmentType : "__all__";
     groupRankCounters[key] = (groupRankCounters[key] || 0) + 1;
     t._displayRank = groupRankCounters[key];
   });
+
+  // Table-only filters: department + search, then status (chip counts are
+  // taken after department + search, so each chip says what clicking it shows).
+  const q = rankSearch.trim().toLowerCase();
+  let pool = filtered.filter(t =>
+    (!rankDeptFilter || rankDeptOf(t) === rankDeptFilter) &&
+    (!q || String(t.name || "").toLowerCase().includes(q) || surnameFirst(t.name).toLowerCase().includes(q)));
+  renderRankStatusChips(pool);
+  updateBulkReleaseButton();
+  filtered = rankStatusFilter ? pool.filter(t => (t.stage || "pending") === rankStatusFilter) : pool;
+
+  if (rankSort !== "set") {
+    const within = rankSort === "name"
+      ? (a, b) => compareBySurname(a.name, b.name)
+      : (a, b) => {                       // lowest completion first; no data last
+          const pa = rankPct(a), pb = rankPct(b);
+          if (pa === null && pb === null) return compareBySurname(a.name, b.name);
+          if (pa === null) return 1;
+          if (pb === null) return -1;
+          return (pa - pb) || compareBySurname(a.name, b.name);
+        };
+    filtered.sort(rankGroupByEmployment ? ((a, b) => (groupOf(a) - groupOf(b)) || within(a, b)) : within);
+  }
+
+  if (filtered.length === 0) {
+    const anyTableFilter = rankStatusFilter || q || rankDeptFilter;
+    tbody.innerHTML = `<tr><td colspan="5">${anyTableFilter
+      ? "No faculty match these filters."
+      : `No evaluation data ${progFilter ? "for this program" : "yet"}.`}</td></tr>`;
+    document.getElementById("rank-page-info").textContent = "";
+    document.getElementById("rank-page-buttons").innerHTML = "";
+    return;
+  }
 
   const totalPages = Math.ceil(filtered.length / RANK_SIZE);
   if (rankPage > totalPages) rankPage = totalPages;
@@ -427,11 +514,11 @@ function renderRankingsPage(silent = false) {
     tbody.innerHTML += `
       <tr>
         <td>${t._displayRank}</td>
-        <td>${t.name}</td>
+        <td>${escHtml(t.name)}</td>
         <td>${evalProgressHtml(t.progress)}</td>
         <td>${getReportStageBadge(t.stage)}</td>
         <td>
-          <button onclick="viewReport('${t.id}','${t.name.replace(/'/g,"\\'")}')">
+          <button class="rank-view-btn" data-teacher="${escHtml(t.id)}" data-name="${escHtml(t.name)}">
             View Report
           </button>
         </td>
@@ -1164,7 +1251,8 @@ async function bulkFinalRelease() {
     }
   }
 
-  if (btn) { btn.textContent = "✅ Release All"; btn.disabled = false; }
+  if (btn) btn.disabled = false;
+  updateBulkReleaseButton();
 
   await fpAlert(
     failCount > 0
@@ -1428,6 +1516,36 @@ if (dashFacultyFilterEl) {
   });
 }
 
+// ── Rankings table filters ──
+document.getElementById("rank-status-chips")?.addEventListener("click", (e) => {
+  const chip = e.target.closest(".rank-chip");
+  if (!chip) return;
+  rankStatusFilter = chip.dataset.stage || "";
+  rankPage = 1;
+  renderRankingsPage(true);
+});
+document.getElementById("rank-search")?.addEventListener("input", (e) => {
+  rankSearch = e.target.value;
+  rankPage = 1;
+  renderRankingsPage(true);
+});
+document.getElementById("rank-dept-filter")?.addEventListener("change", (e) => {
+  rankDeptFilter = e.target.value;
+  rankPage = 1;
+  renderRankingsPage(true);
+});
+document.getElementById("rank-sort")?.addEventListener("change", (e) => {
+  rankSort = e.target.value || "set";
+  rankPage = 1;
+  renderRankingsPage(true);
+});
+// View Report buttons in the rankings table (data-* attributes, so a name
+// with a quote can't break the button).
+document.getElementById("rankings-tbody")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".rank-view-btn");
+  if (btn) viewReport(btn.dataset.teacher, btn.dataset.name);
+});
+
 const rankGroupToggleEl = document.getElementById("rank-group-toggle");
 if (rankGroupToggleEl) {
   rankGroupByEmployment = rankGroupToggleEl.checked;
@@ -1442,6 +1560,43 @@ if (rankGroupToggleEl) {
 // loadRankings() can be called silently by the auto-refresh timer below.
 // Without this, every auto-refresh tick would reset an admin's active
 // "filter by faculty" choice back to "All Faculty" out from under them.
+// ── Surname helpers (names are stored two ways: "Cabrera, Michel A." and
+//    "Darwin L. Galat"). Handles suffixes (Jr., Sr., II–IV) and compound
+//    surnames that start with a particle ("Delos Santos", "Dela Cruz"). ──
+const NAME_SUFFIXES  = new Set(["jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"]);
+const NAME_PARTICLES = new Set(["de", "del", "dela", "delos", "della", "la", "las", "los",
+  "san", "santa", "sta", "sta.", "sto", "sto.", "van", "von", "di", "da", "dos", "das"]);
+
+function splitFacultyName(name) {
+  const full = String(name || "").trim().replace(/\s+/g, " ");
+  if (full.includes(",")) {
+    // "Surname, Given M." (anything after a 2nd comma, e.g. a suffix, stays with the given name)
+    const [surname, ...rest] = full.split(",");
+    return { surname: surname.trim(), given: rest.join(",").trim() };
+  }
+  const parts = full.split(" ");
+  let suffix = "";
+  if (parts.length > 2 && NAME_SUFFIXES.has(parts[parts.length - 1].toLowerCase())) suffix = parts.pop();
+  if (parts.length < 2) return { surname: full, given: "" };
+  let start = parts.length - 1;
+  while (start > 1 && NAME_PARTICLES.has(parts[start - 1].toLowerCase())) start--;
+  return {
+    surname: parts.slice(start).join(" "),
+    given:   [parts.slice(0, start).join(" "), suffix].filter(Boolean).join(" "),
+  };
+}
+
+const surnameFirst = (name) => {
+  const { surname, given } = splitFacultyName(name);
+  return given ? `${surname}, ${given}` : surname;
+};
+
+const compareBySurname = (a, b) => {
+  const x = splitFacultyName(a), y = splitFacultyName(b);
+  return x.surname.localeCompare(y.surname, "en", { sensitivity: "base" })
+      || x.given.localeCompare(y.given, "en", { sensitivity: "base" });
+};
+
 function populateDashFacultyFilter() {
   const facultySel = document.getElementById("dash-faculty-filter");
   if (!facultySel) return;
@@ -1453,8 +1608,10 @@ function populateDashFacultyFilter() {
     ? allRanked.filter(t => t.program === progFilter)
     : allRanked;
 
+  // A–Z by surname, shown "Surname, Given" so the order is easy to scan.
+  const sorted = [...pool].sort((a, b) => compareBySurname(a.name, b.name));
   facultySel.innerHTML = `<option value="">All Faculty</option>` +
-    pool.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+    sorted.map(t => `<option value="${escHtml(t.id)}">${escHtml(surnameFirst(t.name))}</option>`).join("");
 
   if ([...facultySel.options].some(o => o.value === currentValue)) {
     facultySel.value = currentValue;

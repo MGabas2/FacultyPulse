@@ -169,6 +169,20 @@
                     </button>
                   </div>
                 </div>
+                <div class="rank-filters">
+                  <div class="rank-status-chips" id="rank-status-chips" role="group" aria-label="Filter by report status"></div>
+                  <div class="rank-filter-row">
+                    <input type="search" id="rank-search" placeholder="🔍 Search faculty…" aria-label="Search faculty by name" />
+                    <select id="rank-dept-filter" aria-label="Filter by department">
+                      <option value="">All Departments</option>
+                    </select>
+                    <select id="rank-sort" aria-label="Sort faculty">
+                      <option value="set">Sort: SET rank</option>
+                      <option value="completion">Sort: Lowest completion first</option>
+                      <option value="name">Sort: Name A–Z</option>
+                    </select>
+                  </div>
+                </div>
                 <div class="rankings-scroll">
                   <table>
                     <thead>

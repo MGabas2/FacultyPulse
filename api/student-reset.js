@@ -20,17 +20,15 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 
 const SUPABASE_URL = "https://qscvccklksptcvtyzabe.supabase.co";
-// Public (publishable) key. Override with the SUPABASE_ANON_KEY env var in Vercel to rotate it
-// without editing code; the fallback keeps the API working if the var is not set.
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_cyj-6CYVmr2MHsj1CDhowQ_O30bZsIg";
 
 const STUDENT_ID_FORMAT = /^\d{4}-\d{4}-[A-Z]{2}$/;
 const CODE_FORMAT       = /^\d{4,10}$/;
 
-const REQUEST_COOLDOWN_SEC = 5 * 60;   // one code per student per 5 minutes
-const REQUEST_IP_PER_HOUR  = 15;       // code requests per IP per hour
-const CONFIRM_FAILS_MAX    = 5;        // wrong codes per student per 15 minutes
-const CONFIRM_IP_PER_HOUR  = 30;       // confirm attempts per IP per hour
+const REQUEST_COOLDOWN_SEC = 5 * 60;   
+const REQUEST_IP_PER_HOUR  = 15;      
+const CONFIRM_FAILS_MAX    = 5;       
+const CONFIRM_IP_PER_HOUR  = 30;       
 
 function maskEmail(email) {
   const [local, domain] = String(email).split("@");
@@ -78,9 +76,7 @@ module.exports = async (req, res) => {
   const ipHash = clientIpHash(req);
 
   try {
-    // ───────────── request a code ─────────────
     if (action === "request") {
-      // Tidy old throttle rows now and then (keeps the table tiny).
       if (Math.random() < 0.05) {
         await admin.from("student_reset_events").delete().lt("created_at", sinceIso(2 * 24 * 3600));
       }
@@ -89,7 +85,6 @@ module.exports = async (req, res) => {
         ["student_id", "eq", studentId], ["kind", "eq", "request"], ["created_at", "gte", sinceIso(REQUEST_COOLDOWN_SEC)],
       ]);
       if (recent > 0) {
-        // Work out how long is left from the newest request.
         const { data: last } = await admin.from("student_reset_events").select("created_at")
           .eq("student_id", studentId).eq("kind", "request").order("created_at", { ascending: false }).limit(1);
         const elapsed = last && last[0] ? (Date.now() - new Date(last[0].created_at).getTime()) / 1000 : 0;
@@ -100,8 +95,6 @@ module.exports = async (req, res) => {
       ]);
       if (ipCount >= REQUEST_IP_PER_HOUR) return res.status(429).json({ error: "too_many", retryAfterSec: 600 });
 
-      // Log first (so parallel requests are counted), but take it back if the email could not be sent,
-      // so a failed send does not lock the student out of trying again for 5 minutes.
       const { data: evRow } = await admin.from("student_reset_events")
         .insert({ student_id: studentId, ip_hash: ipHash, kind: "request" }).select("id").single();
 
@@ -121,7 +114,6 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, hint: maskEmail(email), cooldownSec: REQUEST_COOLDOWN_SEC });
     }
 
-    // ───────────── confirm code + set new password ─────────────
     if (action === "confirm") {
       const code        = String(body.code || "").trim();
       const newPassword = String(body.new_password || "");
