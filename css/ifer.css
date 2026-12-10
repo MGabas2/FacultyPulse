@@ -8,8 +8,8 @@
 
 .ifer-doc {
   font-family: Arial, sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11pt;
+  line-height: 1.35;
   color: #000;
   background: #fff;
   max-width: 210mm;
@@ -38,21 +38,21 @@
 /* ── Text ── */
 .ifer-doc .ifer-title {
   font-family: Arial, sans-serif; color: #000;
-  text-align: center; font-size: 13px; font-weight: bold; margin: 0 0 16px;
+  text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 14px;
   text-transform: uppercase; letter-spacing: .02em;
 }
-.ifer-doc .ifer-title-d { font-size: 12px; }
-.ifer-doc .ifer-h { font-weight: bold; font-size: 12px; margin: 0 0 8px; break-after: avoid; page-break-after: avoid; }
+.ifer-doc .ifer-title-d { font-size: 12pt; }
+.ifer-doc .ifer-h { font-weight: bold; font-size: 11pt; margin: 0 0 6px; break-after: avoid; page-break-after: avoid; }
 .ifer-doc .ifer-h-tight { margin-bottom: 4px; }
-.ifer-doc .ifer-h-sub { font-weight: normal; font-size: 11px; }
-.ifer-doc .ifer-small { font-size: 11px; margin-bottom: 4px; }
+.ifer-doc .ifer-h-sub { font-weight: normal; font-size: 11pt; }
+.ifer-doc .ifer-small { font-size: 11pt; margin-bottom: 3px; }
 .ifer-doc .ifer-step { padding-left: 16px; margin-bottom: 2px; }
 .ifer-doc .ifer-step-last { margin-bottom: 10px; }
 .ifer-doc .ifer-para { margin-bottom: 8px; }
-.ifer-doc .ifer-note { font-size: 10px; font-style: italic; margin-bottom: 16px; }
+.ifer-doc .ifer-note { font-size: 8pt; font-style: italic; margin-bottom: 14px; }
 .ifer-doc .ifer-note-top { margin-bottom: 8px; }
 .ifer-doc .ifer-ack {
-  font-size: 12px; line-height: 1.8; margin-bottom: 14px; text-align: justify; font-weight: bold;
+  font-size: 11pt; line-height: 1.5; margin-bottom: 12px; text-align: justify; font-weight: bold;
   break-inside: avoid; page-break-inside: avoid;
 }
 
@@ -65,42 +65,42 @@
 .ifer-doc .ifer-wrap { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 
 /* ── Information block (A.) — no borders ── */
-.ifer-doc .ifer-info { font-size: 12px; margin-bottom: 16px; table-layout: fixed; }
-.ifer-doc .ifer-info td { padding: 3px 0; border: 0; vertical-align: top; }
+.ifer-doc .ifer-info { font-size: 11pt; margin-bottom: 14px; table-layout: fixed; }
+.ifer-doc .ifer-info td { padding: 2px 0; border: 0; vertical-align: top; }
 .ifer-doc .ifer-info td.ifer-info-label { width: 42%; }
 
 /* ── Bordered tables ── */
-.ifer-doc .ifer-grid { font-size: 11px; margin-bottom: 16px; table-layout: fixed; }
-.ifer-doc .ifer-grid th, .ifer-doc .ifer-grid td { border: 1px solid #000; padding: 7px 8px; vertical-align: middle; }
+.ifer-doc .ifer-grid { font-size: 11pt; margin-bottom: 14px; table-layout: fixed; }
+.ifer-doc .ifer-grid th, .ifer-doc .ifer-grid td { border: 1px solid #000; padding: 5px 7px; vertical-align: middle; }
 .ifer-doc .ifer-grid th { font-weight: bold; text-align: center; background: #fff; }
 .ifer-doc .ifer-classes { margin-bottom: 10px; }
-.ifer-doc .ifer-comments td { padding: 14px 8px; }
+.ifer-doc .ifer-comments td { padding: 8px 7px; }
 
-.ifer-doc .ifer-ratings { font-size: 12px; margin-bottom: 6px; }
-.ifer-doc .ifer-ratings th { padding: 8px 10px; }
-.ifer-doc .ifer-ratings td { padding: 10px; }
-.ifer-doc .ifer-big { font-size: 15px; }
+.ifer-doc .ifer-ratings { font-size: 11pt; margin-bottom: 4px; }
+.ifer-doc .ifer-ratings th { padding: 6px 8px; }
+.ifer-doc .ifer-ratings td { padding: 8px; }
+.ifer-doc .ifer-big { font-size: 13pt; }
 
-.ifer-doc .ifer-summary { font-size: 12px; }
-.ifer-doc .ifer-summary th { padding: 7px 10px; }
-.ifer-doc .ifer-summary td { padding: 10px; }
-.ifer-doc .ifer-huge { font-size: 20px; }
+.ifer-doc .ifer-summary { font-size: 11pt; }
+.ifer-doc .ifer-summary th { padding: 5px 8px; }
+.ifer-doc .ifer-summary td { padding: 6px; }
+.ifer-doc .ifer-huge { font-size: 16pt; }
 
-.ifer-doc .ifer-planbox td { padding: 8px 10px; vertical-align: top; }
-.ifer-doc .ifer-planbox td.ifer-plan { height: 52px; line-height: 1.7; }
+.ifer-doc .ifer-planbox td { padding: 5px 8px; vertical-align: top; }
+.ifer-doc .ifer-planbox td.ifer-plan { height: 52px; line-height: 1.5; }
 
-.ifer-doc .ifer-signbox { font-size: 12px; margin-bottom: 8px; break-inside: avoid; page-break-inside: avoid; }
-.ifer-doc .ifer-signbox td { padding: 6px 10px; }
-.ifer-doc .ifer-signbox td.ifer-tall { height: 28px; }
-.ifer-doc .ifer-grid th.ifer-dark { background: #333; color: #fff; padding: 7px 10px; }
+.ifer-doc .ifer-signbox { font-size: 11pt; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
+.ifer-doc .ifer-signbox td { padding: 3px 8px; }
+.ifer-doc .ifer-signbox td.ifer-tall { height: 26px; }
+.ifer-doc .ifer-grid th.ifer-dark { background: #333; color: #fff; padding: 4px 8px; }
 
 /* ── Prepared by / Reviewed by ── */
-.ifer-doc .ifer-signatures { margin-top: 28px; font-size: 12px; max-width: 500px; }
+.ifer-doc .ifer-signatures { margin-top: 22px; font-size: 11pt; max-width: 560px; }
 .ifer-doc .ifer-signgroup { margin-bottom: 22px; break-inside: avoid; page-break-inside: avoid; }
-.ifer-doc .ifer-signgroup > p { margin-bottom: 14px; }
-.ifer-doc .ifer-line { display: flex; align-items: flex-end; margin-bottom: 14px; }
+.ifer-doc .ifer-signgroup > p { margin-bottom: 12px; }
+.ifer-doc .ifer-line { display: flex; align-items: flex-end; margin-bottom: 12px; }
 .ifer-doc .ifer-line:last-child { margin-bottom: 0; }
-.ifer-doc .ifer-line > span:first-child { width: 230px; flex: none; }
+.ifer-doc .ifer-line > span:first-child { width: 270px; flex: none; }
 .ifer-doc .ifer-line > span:nth-child(2) { margin: 0 6px; }
 .ifer-doc .ifer-blank { flex: 1; border-bottom: 1px solid #000; height: 1em; }
 
