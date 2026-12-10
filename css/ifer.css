@@ -121,17 +121,19 @@
   .ifer-doc .ifer-grid th.ifer-dark { color: #fff !important; }
 
   /* Letterhead and footer repeat on every page. */
+  /* Kept 6 mm inside every paper edge: most printers cannot ink the outer
+     4–6 mm, so anything closer gets clipped on paper (but not in a PDF). */
   .ifer-print-header {
-    position: fixed; top: 3.2mm; left: 0; right: 0;
-    width: 196mm; margin: 0 auto;
+    position: fixed; top: 6mm; left: 0; right: 0;
+    width: 190mm; margin: 0 auto;
   }
   .ifer-print-footer {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    width: 198mm; margin: 0 auto;
+    position: fixed; bottom: 6mm; left: 0; right: 0;
+    width: 190mm; margin: 0 auto;
   }
   /* Space kept free for them at the top/bottom of every page. */
-  .ifer-hdr-space { display: block; height: 36mm; }
-  .ifer-ftr-space { display: block; height: 25mm; }
+  .ifer-hdr-space { display: block; height: 38.5mm; }
+  .ifer-ftr-space { display: block; height: 30mm; }
 
   /* Side margins. */
   .ifer-frame > thead > tr > td,
