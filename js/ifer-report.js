@@ -20,6 +20,13 @@ function esc(value) {
     .replace(/\r?\n/g, "<br/>");
 }
 
+// "BSHM-III-2026-2027" -> "BSHM-III" for the Year/Section column. The
+// academic year is already in section A, and dropping it keeps each class
+// on one line. Display only: the stored section name is not changed.
+function shortSection(name) {
+  return String(name ?? "").replace(/-\d{4}-\d{4}$/, "");
+}
+
 function num(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n.toFixed(2) : "—";
@@ -85,7 +92,7 @@ export function buildIferDocument(d) {
     <tr>
       <td class="c">${i + 1}</td>
       <td class="i ifer-wrap">${esc(c.course)}</td>
-      <td class="c ifer-wrap">${esc(c.section)}</td>
+      <td class="c ifer-wrap">${esc(shortSection(c.section))}</td>
       <td class="c">${esc(c.noStudents)}</td>
       <td class="c">${num(c.avgSETRating)}</td>
       <td class="c">${num(c.weightedScore)}</td>
