@@ -1,23 +1,26 @@
 /* ============================================================
    FacultyPulse — printable IFER (Annex C) + FEDAF (Annex D)
-   Matches the QA Office template: A4 portrait, Arial, 11 pt body,
-   1-inch side margins, BatSC letterhead + Vision/Mission footer on
-   every page. Markup comes from js/ifer-report.js.
+   Original Annex C / D design (CMO No. 19, s. 2025): Arial, 12px body,
+   11px tables. Added: A4 page, BatSC letterhead + Vision/Mission footer
+   on every page, and long text that wraps instead of being cut off.
+   Markup comes from js/ifer-report.js.
    ============================================================ */
 
 .ifer-doc {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 11pt;
-  line-height: 1.25;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
   color: #000;
   background: #fff;
   max-width: 210mm;
   margin: 0 auto;
 }
-.ifer-doc * { color: #000; }
+.ifer-doc * { color: #000; font-family: inherit; }
+.ifer-doc p { margin: 0; }
+
 /* Shield the report from the app-wide table rules in css/style.css
    (pink th background, 14px font, last-row border removal). */
-.ifer-doc table { font-size: 11pt; width: 100%; }
+.ifer-doc table { width: 100%; border-collapse: collapse; }
 .ifer-doc th, .ifer-doc td { background: transparent; text-align: inherit; border-bottom: 0; padding: 0; }
 
 /* On screen: letterhead at the top, footer at the bottom, like a page. */
@@ -26,62 +29,80 @@
 .ifer-print-footer { margin-top: 6mm; }
 .ifer-hdr-space, .ifer-ftr-space { display: none; }
 
-.ifer-frame { width: 100%; border-collapse: collapse; }
 .ifer-frame > thead > tr > td,
 .ifer-frame > tfoot > tr > td,
 .ifer-frame > tbody > tr > td.ifer-page { padding: 0 4mm; border: 0; vertical-align: top; }
 .ifer-annex-d { margin-top: 10mm; border-top: 1px dashed #94a3b8; }
-.ifer-annex-d > tbody > tr > td.ifer-page { padding-top: 6mm; }
+.ifer-annex-d > tbody > tr > td.ifer-page { padding-top: 8px; }
 
 /* ── Text ── */
-.ifer-title { font-size: 14pt; font-weight: bold; text-align: center; margin: 0 0 10pt; }
-.ifer-title-d { font-size: 12pt; }
-.ifer-h { font-size: 11pt; font-weight: bold; margin: 10pt 0 4pt; break-after: avoid; page-break-after: avoid; }
-.ifer-h > span { display: inline-block; width: 6.3mm; }
-.ifer-h i { font-style: italic; }
-.ifer-note { font-size: 8pt; font-style: italic; margin: 2pt 0 0; padding-left: 15mm; text-indent: -8.7mm; text-align: justify; }
-.ifer-note > span { display: inline-block; width: 8.7mm; text-indent: 0; }
-.ifer-ack { font-weight: bold; text-align: justify; margin: 10pt 0 8pt; break-inside: avoid; }
-.ifer-screen-note { font-size: 9pt; font-style: italic; color: #475569; margin: 0 0 4pt; }
+.ifer-doc .ifer-title {
+  font-family: Arial, sans-serif; color: #000;
+  text-align: center; font-size: 13px; font-weight: bold; margin: 0 0 16px;
+  text-transform: uppercase; letter-spacing: .02em;
+}
+.ifer-doc .ifer-title-d { font-size: 12px; }
+.ifer-doc .ifer-h { font-weight: bold; font-size: 12px; margin: 0 0 8px; break-after: avoid; page-break-after: avoid; }
+.ifer-doc .ifer-h-tight { margin-bottom: 4px; }
+.ifer-doc .ifer-h-sub { font-weight: normal; font-size: 11px; }
+.ifer-doc .ifer-small { font-size: 11px; margin-bottom: 4px; }
+.ifer-doc .ifer-step { padding-left: 16px; margin-bottom: 2px; }
+.ifer-doc .ifer-step-last { margin-bottom: 10px; }
+.ifer-doc .ifer-para { margin-bottom: 8px; }
+.ifer-doc .ifer-note { font-size: 10px; font-style: italic; margin-bottom: 16px; }
+.ifer-doc .ifer-note-top { margin-bottom: 8px; }
+.ifer-doc .ifer-ack {
+  font-size: 12px; line-height: 1.8; margin-bottom: 14px; text-align: justify; font-weight: bold;
+  break-inside: avoid; page-break-inside: avoid;
+}
 
-.ifer-doc .c, .ifer-doc td.c, .ifer-doc th.c { text-align: center; }
+.ifer-doc .c { text-align: center; }
 .ifer-doc .b { font-weight: bold; }
+.ifer-doc .i { font-style: italic; }
 
 /* Long text (comments, course names, development plan) wraps inside its
    cell instead of stretching the table past the page edge. */
-.ifer-wrap { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+.ifer-doc .ifer-wrap { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 
-/* ── Info block (A.) — no borders ── */
-.ifer-info { width: 100%; border-collapse: collapse; table-layout: fixed; margin-left: 6.3mm; width: calc(100% - 6.3mm); }
-.ifer-doc .ifer-info td { border: 0; padding: 1.5pt 0; vertical-align: top; overflow-wrap: anywhere; }
-.ifer-info col.ifer-info-label { width: 40%; }
-.ifer-info-d col.ifer-info-label { width: 31.7%; }
-.ifer-info col.ifer-info-colon { width: 3.2%; }
+/* ── Information block (A.) — no borders ── */
+.ifer-doc .ifer-info { font-size: 12px; margin-bottom: 16px; table-layout: fixed; }
+.ifer-doc .ifer-info td { padding: 3px 0; border: 0; vertical-align: top; }
+.ifer-doc .ifer-info td.ifer-info-label { width: 42%; }
 
 /* ── Bordered tables ── */
-.ifer-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.ifer-doc .ifer-grid th, .ifer-doc .ifer-grid td {
-  border: 1px solid #000;
-  padding: 3pt 5pt;
-  height: 7mm;            /* template row height 0.28 in (acts as a minimum) */
-  vertical-align: middle;
-  font-size: 11pt;
-}
-.ifer-doc .ifer-grid th { font-weight: bold; text-align: center; }
-.ifer-doc .ifer-comments td.ifer-wrap { text-align: left; }
-.ifer-empty { font-style: italic; }
-.ifer-doc .ifer-plan { vertical-align: top !important; height: 19mm !important; }
-.ifer-plan-text { margin-top: 3pt; line-height: 1.5; }
-.ifer-comments { margin-bottom: 10pt; }
+.ifer-doc .ifer-grid { font-size: 11px; margin-bottom: 16px; table-layout: fixed; }
+.ifer-doc .ifer-grid th, .ifer-doc .ifer-grid td { border: 1px solid #000; padding: 7px 8px; vertical-align: middle; }
+.ifer-doc .ifer-grid th { font-weight: bold; text-align: center; background: #fff; }
+.ifer-doc .ifer-classes { margin-bottom: 10px; }
+.ifer-doc .ifer-comments td { padding: 14px 8px; }
 
-.ifer-doc .ifer-grid .shade-light { background: #FFF2CC; }
-.ifer-doc .ifer-grid .shade, .ifer-doc .ifer-sign .shade { background: #FFBD59; }
+.ifer-doc .ifer-ratings { font-size: 12px; margin-bottom: 6px; }
+.ifer-doc .ifer-ratings th { padding: 8px 10px; }
+.ifer-doc .ifer-ratings td { padding: 10px; }
+.ifer-doc .ifer-big { font-size: 15px; }
 
-/* ── Signature blocks — no borders, as in the template ── */
-.ifer-sign { width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; page-break-inside: avoid; }
-.ifer-doc .ifer-sign td { border: 0; padding: 1pt 4pt; height: 6mm; vertical-align: middle; }
-.ifer-prepared { margin-top: 10pt; }
-.ifer-sign + .ifer-sign { margin-top: 2pt; }
+.ifer-doc .ifer-summary { font-size: 12px; }
+.ifer-doc .ifer-summary th { padding: 7px 10px; }
+.ifer-doc .ifer-summary td { padding: 10px; }
+.ifer-doc .ifer-huge { font-size: 20px; }
+
+.ifer-doc .ifer-planbox td { padding: 8px 10px; vertical-align: top; }
+.ifer-doc .ifer-planbox td.ifer-plan { height: 52px; line-height: 1.7; }
+
+.ifer-doc .ifer-signbox { font-size: 12px; margin-bottom: 8px; break-inside: avoid; page-break-inside: avoid; }
+.ifer-doc .ifer-signbox td { padding: 6px 10px; }
+.ifer-doc .ifer-signbox td.ifer-tall { height: 28px; }
+.ifer-doc .ifer-grid th.ifer-dark { background: #333; color: #fff; padding: 7px 10px; }
+
+/* ── Prepared by / Reviewed by ── */
+.ifer-doc .ifer-signatures { margin-top: 28px; font-size: 12px; max-width: 500px; }
+.ifer-doc .ifer-signgroup { margin-bottom: 22px; break-inside: avoid; page-break-inside: avoid; }
+.ifer-doc .ifer-signgroup > p { margin-bottom: 14px; }
+.ifer-doc .ifer-line { display: flex; align-items: flex-end; margin-bottom: 14px; }
+.ifer-doc .ifer-line:last-child { margin-bottom: 0; }
+.ifer-doc .ifer-line > span:first-child { width: 230px; flex: none; }
+.ifer-doc .ifer-line > span:nth-child(2) { margin: 0 6px; }
+.ifer-doc .ifer-blank { flex: 1; border-bottom: 1px solid #000; height: 1em; }
 
 /* ============================================================
    PRINT
@@ -94,7 +115,10 @@
     print-color-adjust: exact !important;
   }
   .ifer-doc { max-width: none; margin: 0; }
-  .ifer-doc, .ifer-doc * { color: #000 !important; }
+  .ifer-doc .no-print { display: none !important; }
+  /* Black text on paper (the dashboard's screen styles use dark slate). */
+  .ifer-doc *:not(.ifer-dark) { color: #000 !important; }
+  .ifer-doc .ifer-grid th.ifer-dark { color: #fff !important; }
 
   /* Letterhead and footer repeat on every page. */
   .ifer-print-header {
@@ -109,17 +133,15 @@
   .ifer-hdr-space { display: block; height: 36mm; }
   .ifer-ftr-space { display: block; height: 25mm; }
 
-  .ifer-doc .no-print { display: none !important; }
-
-  /* 1-inch side margins, as in the template (content width 159 mm). */
+  /* Side margins. */
   .ifer-frame > thead > tr > td,
   .ifer-frame > tfoot > tr > td { padding: 0; }
-  .ifer-frame > tbody > tr > td.ifer-page { padding: 0 25.4mm; }
+  .ifer-frame > tbody > tr > td.ifer-page { padding: 0 15mm; }
 
   .ifer-annex-d { margin-top: 0; border-top: 0; break-before: page; page-break-before: always; }
   .ifer-annex-d > tbody > tr > td.ifer-page { padding-top: 0; }
 
-  .ifer-grid tr, .ifer-sign tr { break-inside: avoid; page-break-inside: avoid; }
+  .ifer-grid tr { break-inside: avoid; page-break-inside: avoid; }
   .ifer-grid thead { display: table-header-group; }
 
   /* Print Annex C only / Annex D only (class set on #report-content). */
