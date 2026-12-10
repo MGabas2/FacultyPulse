@@ -772,30 +772,11 @@ async function viewReport(teacherId, teacherName) {
     year: "numeric", month: "long", day: "numeric"
   });
 
-  // Screen-only panels (status, raw data, category breakdown) stay as they
-  // were; everything that prints comes from js/ifer-report.js, which follows
-  // the QA Office template (A4, Arial 11 pt, letterhead + footer per page).
-  reportContent.innerHTML = `
-    <div class="no-print" style="font-family: Arial, sans-serif; font-size: 12px; color: #000; line-height: 1.4;">
-      ${(() => {
-        const s = window._reportStage;
-        if (s === 'released')
-          return `<div class="no-print" style="background:#f0fdf4; border:1px solid #86efac; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#166534;">
-            ✅ <b>RELEASED TO FACULTY</b> — This report has been finalized. Faculty can now view their results.
-          </div>`;
-        if (s === 'supervisor_done')
-          return `<div class="no-print" style="background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#1e40af;">
-            📋 <b>SUPERVISOR REVIEWED</b> — Supervisor has submitted the SEF. Ready for your final release.
-          </div>`;
-        return `<div class="no-print" style="background:#faf5ff; border:1px solid #c4b5fd; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#6d28d9;">
-          ⏳ <b>AWAITING SUPERVISOR SEF</b> — Waiting for the supervisor's evaluation. Faculty cannot see this report yet.
-        </div>`;
-      })()}
-
-      ${buildRawDataPanel()}
-
+  // Category Breakdown — extra, NOT part of CMO Annex C. Shown on screen
+  // between sections C and D (where it always was); never printed.
+  const categoryBreakdownHtml = `
       <!-- Category Breakdown — extra (not in CMO Annex C): hidden on print / PDF -->
-      <div class="no-print">
+      <div class="no-print ifer-screen-extra">
       <p style="font-size:11px; color:#000; font-weight:bold; margin-bottom:6px;">Category Breakdown</p>
       <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px;">
         <thead>
@@ -824,6 +805,30 @@ async function viewReport(teacherId, teacherName) {
         </tbody>
       </table>
       </div>
+  `;
+
+  // Screen-only panels (status, raw data) stay as they
+  // were; everything that prints comes from js/ifer-report.js, which follows
+  // the QA Office template (A4, Arial 11 pt, letterhead + footer per page).
+  reportContent.innerHTML = `
+    <div class="no-print" style="font-family: Arial, sans-serif; font-size: 12px; color: #000; line-height: 1.4;">
+      ${(() => {
+        const s = window._reportStage;
+        if (s === 'released')
+          return `<div class="no-print" style="background:#f0fdf4; border:1px solid #86efac; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#166534;">
+            ✅ <b>RELEASED TO FACULTY</b> — This report has been finalized. Faculty can now view their results.
+          </div>`;
+        if (s === 'supervisor_done')
+          return `<div class="no-print" style="background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#1e40af;">
+            📋 <b>SUPERVISOR REVIEWED</b> — Supervisor has submitted the SEF. Ready for your final release.
+          </div>`;
+        return `<div class="no-print" style="background:#faf5ff; border:1px solid #c4b5fd; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#6d28d9;">
+          ⏳ <b>AWAITING SUPERVISOR SEF</b> — Waiting for the supervisor's evaluation. Faculty cannot see this report yet.
+        </div>`;
+      })()}
+
+      ${buildRawDataPanel()}
+
 
     </div>
 
@@ -842,6 +847,7 @@ async function viewReport(teacherId, teacherName) {
       fedaf,
       headerSrc:       iferHeaderUrl,
       footerSrc:       iferFooterUrl,
+      screenOnlyAfterC: categoryBreakdownHtml,
     })}
   `;
   updateReleaseButton();

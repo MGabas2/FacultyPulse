@@ -76,6 +76,9 @@ const signTable = (who) => `
  * @param {object|null} d.fedaf          { areas_improvement, proposed_activities, action_plan, supervisor_signed }
  * @param {string} d.headerSrc
  * @param {string} d.footerSrc
+ * @param {string} [d.screenOnlyAfterC]  trusted HTML built by the caller, shown on
+ *                                       screen after section C and never printed
+ *                                       (Category Breakdown — not part of Annex C)
  */
 export function buildIferDocument(d) {
   const classRows = (d.classData || []).map((c, i) => `
@@ -157,6 +160,7 @@ export function buildIferDocument(d) {
       </tbody>
     </table>
     <p class="ifer-note">*Note: rating given by the supervisor using the SEF instrument</p>
+    ${d.screenOnlyAfterC ? `<div class="no-print">${d.screenOnlyAfterC}</div>` : ""}
 
     <p class="ifer-h ifer-h-tight">D. Summary of Qualitative Comments and Suggestions</p>
     <p class="ifer-note ifer-note-top">Comments shown exactly as submitted, without student identity, per CMO No. 19, s. 2025</p>
